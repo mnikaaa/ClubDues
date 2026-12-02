@@ -25,3 +25,23 @@ The Pinia store holds data that more than one page needs: the list of clubs, the
 2. `npm install`
 3. `npm run mock` (fake API on port 3000)
 4. In a second terminal: `npm run dev` (app on http://localhost:5173)
+
+## M2 Backend API (week 7)
+
+**Why did you choose this relation (1-N or N-N) between two of your entities?**
+
+Users and clubs have an N-N relation: a user can join many clubs and a club has many users. A direct N-N cannot be stored in a relational database, so I resolved it with a Membership table that holds one row per (user, club) pair, which makes two 1-N relations. This also gives me a place to store the status (PENDING or ACTIVE) so a treasurer can approve requests, and a unique constraint on (userId, clubId) stops a user joining the same club twice. Payments are 1-N from Membership: one membership has many payments, because dues are paid every month, and each payment belongs to exactly one membership.
+
+### Checklist
+- API contract: `docs/api.md`, ERD: `docs/erd.md`
+- NestJS API in `api/`, one module per resource (clubs, memberships, payments) with controller, service and DTOs
+- Prisma schema, migration (`api/prisma/migrations`) and seed script (`api/prisma/seed.ts`), PostgreSQL runs in Docker (`docker-compose.yml`)
+- CRUD on 3 entities with server-side validation (ValidationPipe + class-validator)
+- Status codes 200, 201, 204, 400, 404 (and 409), consistent error JSON
+
+### How to run
+1. `docker compose up -d`
+2. `cd api`, then `npm install`
+3. Copy `.env.example` to `.env`
+4. `npx prisma migrate dev` then `npm run seed`
+5. `npm run start:dev` (API on http://localhost:3000)

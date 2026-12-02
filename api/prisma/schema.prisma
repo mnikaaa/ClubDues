@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  TREASURER
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(MEMBER)
+  createdAt    DateTime     @default(now())
+  clubs        Club[]
+  memberships  Membership[]
+}
+
+model Club {
+  id          Int          @id @default(autoincrement())
+  name        String
+  description String
+  duesAmount  Float
+  treasurerId Int
+  treasurer   User         @relation(fields: [treasurerId], references: [id])
+  memberships Membership[]
+  createdAt   DateTime     @default(now())
+}
+
+model Membership {
+  id       Int              @id @default(autoincrement())
+  userId   Int
+  clubId   Int
+  status   MembershipStatus @default(PENDING)
+  joinedAt DateTime         @default(now())
+  user     User             @relation(fields: [userId], references: [id])
+  club     Club             @relation(fields: [clubId], references: [id])
+  payments Payment[]
+
+  @@unique([userId, clubId])
+}
+
+model Payment {
+  id           Int        @id @default(autoincrement())
+  membershipId Int
+  amount       Float
+  paidAt       DateTime   @default(now())
+  note         String?
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+}
