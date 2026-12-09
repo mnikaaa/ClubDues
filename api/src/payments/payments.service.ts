@@ -10,6 +10,11 @@ export class PaymentsService {
   async create(dto: CreatePaymentDto) {
     const membership = await this.prisma.membership.findUnique({ where: { id: dto.membershipId } });
     if (!membership) throw new BadRequestException('membershipId does not exist');
+    const period = await this.prisma.duesPeriod.findUnique({ where: { id: dto.duesPeriodId } });
+    if (!period) throw new BadRequestException('duesPeriodId does not exist');
+    if (period.clubId !== membership.clubId) {
+      throw new BadRequestException("duesPeriodId does not belong to the membership's club");
+    }
     return this.prisma.payment.create({ data: dto });
   }
 

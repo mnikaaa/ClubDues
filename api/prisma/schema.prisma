@@ -36,6 +36,7 @@ model Club {
   treasurerId Int
   treasurer   User         @relation(fields: [treasurerId], references: [id])
   memberships Membership[]
+  duesPeriods DuesPeriod[]
   createdAt   DateTime     @default(now())
 }
 
@@ -59,4 +60,17 @@ model Payment {
   paidAt       DateTime   @default(now())
   note         String?
   membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  duesPeriodId Int
+  duesPeriod   DuesPeriod @relation(fields: [duesPeriodId], references: [id])
+}
+
+model DuesPeriod {
+  id        Int       @id @default(autoincrement())
+  clubId    Int
+  name      String
+  amount    Float
+  startDate DateTime
+  endDate   DateTime
+  club      Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  payments  Payment[]
 }

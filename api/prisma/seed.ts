@@ -7,6 +7,7 @@ const prisma = new PrismaClient();
 async function main() {
   // clear old data (children first)
   await prisma.payment.deleteMany();
+  await prisma.duesPeriod.deleteMany();
   await prisma.membership.deleteMany();
   await prisma.club.deleteMany();
   await prisma.user.deleteMany();
@@ -48,6 +49,25 @@ async function main() {
     },
   });
 
+  const codingPeriod = await prisma.duesPeriod.create({
+    data: {
+      clubId: coding.id,
+      name: 'Semester 2 2026',
+      amount: 5,
+      startDate: new Date('2026-09-01'),
+      endDate: new Date('2027-01-31'),
+    },
+  });
+  await prisma.duesPeriod.create({
+    data: {
+      clubId: music.id,
+      name: 'Semester 2 2026',
+      amount: 3,
+      startDate: new Date('2026-09-01'),
+      endDate: new Date('2027-01-31'),
+    },
+  });
+
   const m1 = await prisma.membership.create({
     data: { userId: dara.id, clubId: coding.id, status: 'ACTIVE' },
   });
@@ -58,10 +78,11 @@ async function main() {
     data: { userId: dara.id, clubId: music.id, status: 'PENDING' },
   });
 
+  // Dara paid in full (5 of 5), Sophea paid part (2 of 5, still owes 3)
   await prisma.payment.createMany({
     data: [
-      { membershipId: m1.id, amount: 5, note: 'Nov dues' },
-      { membershipId: m2.id, amount: 5, note: 'Nov dues' },
+      { membershipId: m1.id, duesPeriodId: codingPeriod.id, amount: 5, note: 'Full payment' },
+      { membershipId: m2.id, duesPeriodId: codingPeriod.id, amount: 2, note: 'First part' },
     ],
   });
 }

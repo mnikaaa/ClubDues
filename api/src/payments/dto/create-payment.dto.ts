@@ -3,6 +3,9 @@ import { IsInt, IsNumber, IsOptional, IsPositive, IsString, MaxLength } from 'cl
 export class CreatePaymentDto {
   @IsInt()
   membershipId: number;
+  
+  @IsInt()
+  duesPeriodId: number;
 
   @IsNumber()
   @IsPositive({ message: 'amount must be a positive number' })

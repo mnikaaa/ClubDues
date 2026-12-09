@@ -4,7 +4,7 @@
 
 **Which story did you cut from the MVP, and why?**
 
-I cut story 7 (unpaid members list) from the MVP. The treasurer can already see all members and payments without it, so it is a convenience feature. I will build it only if I have time after the must-have stories (1 to 6) work.
+After the lecturer's feedback I moved story 7 (unpaid list) and story 8 (search and pagination) into the must-have scope, because the unpaid list is the core of the app and a stretch feature is required by M4. The only story left as nice-to-have is story 10 (total collected per dues period), because the treasurer can already see every payment without it.
 
 ## M1 Frontend prototype (week 5)
 
@@ -31,6 +31,8 @@ The Pinia store holds data that more than one page needs: the list of clubs, the
 **Why did you choose this relation (1-N or N-N) between two of your entities?**
 
 Users and clubs have an N-N relation: a user can join many clubs and a club has many users. A direct N-N cannot be stored in a relational database, so I resolved it with a Membership table that holds one row per (user, club) pair, which makes two 1-N relations. This also gives me a place to store the status (PENDING or ACTIVE) so a treasurer can approve requests, and a unique constraint on (userId, clubId) stops a user joining the same club twice. Payments are 1-N from Membership: one membership has many payments, because dues are paid every month, and each payment belongs to exactly one membership.
+
+Payments also belong to a DuesPeriod (another 1-N relation), so partial payments add up per member and per period, and "unpaid" is calculated as the period amount minus the sum of the member's payments.
 
 ### Checklist
 - API contract: `docs/api.md`, ERD: `docs/erd.md`
