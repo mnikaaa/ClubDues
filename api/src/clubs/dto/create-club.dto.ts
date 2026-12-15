@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsPositive, IsString, MaxLength } from 'class-validator';
 
 export class CreateClubDto {
   @IsString()
@@ -13,7 +13,4 @@ export class CreateClubDto {
   @IsNumber()
   @IsPositive({ message: 'duesAmount must be a positive number' })
   duesAmount: number;
-
-  @IsInt()
-  treasurerId: number;
 }

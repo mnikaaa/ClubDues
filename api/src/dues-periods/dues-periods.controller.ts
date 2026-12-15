@@ -4,14 +4,18 @@ import {
 import { DuesPeriodsService } from './dues-periods.service';
 import { CreateDuesPeriodDto } from './dto/create-dues-period.dto';
 import { UpdateDuesPeriodDto } from './dto/update-dues-period.dto';
+import { Roles } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthUser } from '../auth/current-user.decorator';
 
 @Controller('dues-periods')
 export class DuesPeriodsController {
   constructor(private readonly duesPeriodsService: DuesPeriodsService) {}
 
+  @Roles('TREASURER')
   @Post()
-  create(@Body() dto: CreateDuesPeriodDto) {
-    return this.duesPeriodsService.create(dto);
+  create(@Body() dto: CreateDuesPeriodDto, @CurrentUser() user: AuthUser) {
+    return this.duesPeriodsService.create(dto, user);
   }
 
   @Get()
@@ -27,23 +31,35 @@ export class DuesPeriodsController {
   @Get(':id/balances')
   balances(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthUser,
     @Query('status') status?: string,
     @Query('membershipId', new ParseIntPipe({ optional: true })) membershipId?: number,
   ) {
     if (status && status !== 'PAID' && status !== 'UNPAID') {
       throw new BadRequestException('status must be PAID or UNPAID');
     }
-    return this.duesPeriodsService.balances(id, status as 'PAID' | 'UNPAID' | undefined, membershipId);
+    return this.duesPeriodsService.balances(
+      id,
+      user,
+      status as 'PAID' | 'UNPAID' | undefined,
+      membershipId,
+    );
   }
 
+  @Roles('TREASURER')
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateDuesPeriodDto) {
-    return this.duesPeriodsService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateDuesPeriodDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.duesPeriodsService.update(id, dto, user);
   }
 
+  @Roles('TREASURER')
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.duesPeriodsService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.duesPeriodsService.remove(id, user);
   }
 }

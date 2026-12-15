@@ -4,34 +4,46 @@ import {
 import { MembershipsService } from './memberships.service';
 import { CreateMembershipDto } from './dto/create-membership.dto';
 import { UpdateMembershipDto } from './dto/update-membership.dto';
+import { Roles } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthUser } from '../auth/current-user.decorator';
 
 @Controller('memberships')
 export class MembershipsController {
   constructor(private readonly membershipsService: MembershipsService) {}
 
+  @Roles('MEMBER')
   @Post()
-  create(@Body() dto: CreateMembershipDto) {
-    return this.membershipsService.create(dto);
+  create(@Body() dto: CreateMembershipDto, @CurrentUser() user: AuthUser) {
+    return this.membershipsService.create(dto, user);
   }
 
   @Get()
-  findAll(@Query('clubId', new ParseIntPipe({ optional: true })) clubId?: number) {
-    return this.membershipsService.findAll(clubId);
+  findAll(
+    @CurrentUser() user: AuthUser,
+    @Query('clubId', new ParseIntPipe({ optional: true })) clubId?: number,
+  ) {
+    return this.membershipsService.findAll(user, clubId);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.membershipsService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.membershipsService.findOne(id, user);
   }
 
+  @Roles('TREASURER')
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateMembershipDto) {
-    return this.membershipsService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateMembershipDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.membershipsService.update(id, dto, user);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.membershipsService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.membershipsService.remove(id, user);
   }
 }

@@ -4,34 +4,47 @@ import {
 import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
+import { Roles } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthUser } from '../auth/current-user.decorator';
 
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  @Roles('TREASURER')
   @Post()
-  create(@Body() dto: CreatePaymentDto) {
-    return this.paymentsService.create(dto);
+  create(@Body() dto: CreatePaymentDto, @CurrentUser() user: AuthUser) {
+    return this.paymentsService.create(dto, user);
   }
 
   @Get()
-  findAll(@Query('membershipId', new ParseIntPipe({ optional: true })) membershipId?: number) {
-    return this.paymentsService.findAll(membershipId);
+  findAll(
+    @CurrentUser() user: AuthUser,
+    @Query('membershipId', new ParseIntPipe({ optional: true })) membershipId?: number,
+  ) {
+    return this.paymentsService.findAll(user, membershipId);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.paymentsService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.paymentsService.findOne(id, user);
   }
 
+  @Roles('TREASURER')
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePaymentDto) {
-    return this.paymentsService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePaymentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.update(id, dto, user);
   }
 
+  @Roles('TREASURER')
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.paymentsService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.paymentsService.remove(id, user);
   }
 }
