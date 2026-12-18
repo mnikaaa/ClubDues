@@ -1,121 +1,140 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useClubsStore } from '../stores/clubs'
+import { useAuthStore } from '../stores/auth'
+import { getMemberships, joinClub } from '../services/membershipService'
+import { getPeriods } from '../services/duesService'
+import { errorMessage } from '../services/api'
+import type { Membership } from '../types/membership'
+import type { DuesPeriod } from '../types/duesPeriod'
+import { formatDate, money } from '../utils/format'
+import StateBox from '../components/StateBox.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 
 const route = useRoute()
 const store = useClubsStore()
+const auth = useAuthStore()
 
 const id = Number(route.params.id)
-store.fetchClub(id)
+const myMembership = ref<Membership | null>(null)
+const periods = ref<DuesPeriod[]>([])
+const joining = ref(false)
+const joinError = ref('')
+
+const isOwner = computed(() => store.club?.treasurerId === auth.user?.id)
+
+async function loadExtras() {
+  try {
+    periods.value = await getPeriods(id)
+  } catch {
+    periods.value = []
+  }
+  if (!auth.isTreasurer) {
+    try {
+      const list = await getMemberships()
+      myMembership.value = list.find((m) => m.clubId === id) ?? null
+    } catch {
+      myMembership.value = null
+    }
+  }
+}
+
+onMounted(() => {
+  store.fetchClub(id)
+  loadExtras()
+})
+
+async function join() {
+  joinError.value = ''
+  joining.value = true
+  try {
+    myMembership.value = await joinClub(id)
+  } catch (e) {
+    joinError.value = errorMessage(e)
+  } finally {
+    joining.value = false
+  }
+}
 </script>
 
 <template>
   <RouterLink to="/clubs" class="back">&larr; Back to clubs</RouterLink>
 
-  <p v-if="store.clubLoading" class="state">Loading club...</p>
+  <StateBox v-if="store.clubLoading" kind="loading" title="Loading club..." />
+  <StateBox
+    v-else-if="store.clubError"
+    kind="error"
+    title="Couldn't load this club"
+    :text="store.clubError"
+    @retry="store.fetchClub(id)"
+  />
 
-  <div v-else-if="store.clubError" class="state error">
-    <p>{{ store.clubError }}</p>
-    <button @click="store.fetchClub(id)">Retry</button>
-  </div>
-
-  <div v-else-if="store.club" class="layout">
+  <div v-else-if="store.club" class="detail">
     <section>
-      <div class="banner">{{ store.club.name.charAt(0) }}</div>
-      <h1>{{ store.club.name }}</h1>
+      <div class="banner big">{{ store.club.name.charAt(0) }}</div>
+      <h1 class="detail-title">{{ store.club.name }}</h1>
       <h3>About this club</h3>
       <p class="desc">{{ store.club.description }}</p>
+
+      <h3>Dues periods</h3>
+      <p v-if="periods.length === 0" class="desc">
+        The treasurer has not created a dues period yet.
+      </p>
+      <div v-else class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Amount</th>
+              <th>From</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in periods" :key="p.id">
+              <td>{{ p.name }}</td>
+              <td>{{ money(p.amount) }}</td>
+              <td>{{ formatDate(p.startDate) }}</td>
+              <td>{{ formatDate(p.endDate) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
-    <aside class="card">
-      <div class="label">Monthly dues</div>
-      <div class="price">${{ store.club.duesAmount }}</div>
-      <div class="row">
-        <span>Treasurer</span><span>{{ store.club.treasurerName }}</span>
+    <aside class="side-card">
+      <div class="label">Default dues</div>
+      <div class="price">{{ money(store.club.duesAmount) }}</div>
+      <div class="info-row">
+        <span>Treasurer</span><span>{{ store.club.treasurer.name }}</span>
       </div>
-      <div class="row">
-        <span>Members</span><span>{{ store.club.memberCount }}</span>
+      <div class="info-row">
+        <span>Members</span><span>{{ store.club._count.memberships }}</span>
       </div>
-      <button class="wide">Request to join</button>
+
+      <template v-if="auth.isTreasurer">
+        <RouterLink v-if="isOwner" :to="`/dashboard?club=${store.club.id}`" class="btn wide">
+          Manage this club
+        </RouterLink>
+        <p v-else class="note">Only this club's treasurer can manage it.</p>
+      </template>
+      <template v-else>
+        <div v-if="myMembership" class="join-status">
+          <StatusBadge :status="myMembership.status" />
+          <p class="note">
+            {{
+              myMembership.status === 'PENDING'
+                ? 'Waiting for the treasurer to approve your request.'
+                : 'You are a member of this club.'
+            }}
+          </p>
+        </div>
+        <button v-else class="btn wide" :disabled="joining" @click="join">
+          {{ joining ? 'Sending request...' : 'Request to join' }}
+        </button>
+        <p v-if="joinError" class="err">{{ joinError }}</p>
+      </template>
     </aside>
   </div>
 </template>
-
-<style scoped>
-.back {
-  display: inline-block;
-  margin-bottom: 20px;
-  color: var(--p);
-  text-decoration: none;
-  font-weight: 500;
-}
-.layout {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 32px;
-  align-items: start;
-}
-.banner {
-  height: 150px;
-  background: var(--pl);
-  color: var(--p);
-  font-size: 56px;
-  font-weight: 700;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.desc {
-  color: var(--muted);
-  line-height: 1.6;
-}
-.card {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px;
-}
-.label {
-  color: var(--muted);
-  font-size: 14px;
-}
-.price {
-  font-size: 44px;
-  font-weight: 700;
-  color: var(--p);
-  margin-bottom: 16px;
-}
-.row {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-}
-.state {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 48px;
-  text-align: center;
-  color: var(--muted);
-}
-.state.error {
-  color: #791f1f;
-  background: #fcebeb;
-}
-button {
-  background: var(--p);
-  color: #fff;
-  border: 0;
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.wide {
-  width: 100%;
-  margin-top: 16px;
-  padding: 14px;
-}
-</style>

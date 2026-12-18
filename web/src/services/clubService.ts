@@ -1,15 +1,18 @@
+import { api } from './api'
 import type { Club } from '../types/club'
 
-const API_URL = 'http://localhost:3000'
-
-export async function getClubs(): Promise<Club[]> {
-  const res = await fetch(`${API_URL}/clubs`)
-  if (!res.ok) throw new Error('Failed to load clubs')
-  return res.json()
+export function getClubs(): Promise<Club[]> {
+  return api<Club[]>('/clubs')
 }
 
-export async function getClub(id: number): Promise<Club> {
-  const res = await fetch(`${API_URL}/clubs/${id}`)
-  if (!res.ok) throw new Error('Failed to load club')
-  return res.json()
+export function getClub(id: number): Promise<Club> {
+  return api<Club>(`/clubs/${id}`)
+}
+
+export function createClub(body: {
+  name: string
+  description: string
+  duesAmount: number
+}): Promise<Club> {
+  return api<Club>('/clubs', { method: 'POST', body })
 }

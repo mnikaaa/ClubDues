@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+import { errorMessage } from '../services/api'
+
+const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
 
 const email = ref('')
 const password = ref('')
 const errors = reactive({ email: '', password: '' })
-const valid = ref(false)
+const serverError = ref('')
+const submitting = ref(false)
 
 function validate(): boolean {
   errors.email = ''
@@ -18,23 +26,36 @@ function validate(): boolean {
 
   if (!password.value) {
     errors.password = 'Password is required'
-  } else if (password.value.length < 8) {
-    errors.password = 'Password must be at least 8 characters'
   }
 
   return !errors.email && !errors.password
 }
 
-function onSubmit() {
-  valid.value = validate()
+async function onSubmit() {
+  serverError.value = ''
+  if (!validate()) return
+
+  submitting.value = true
+  try {
+    await auth.login(email.value.trim(), password.value)
+    const redirect = route.query.redirect
+    const safe =
+      typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+    await router.push(safe ? redirect : auth.isTreasurer ? '/dashboard' : '/clubs')
+  } catch (e) {
+    serverError.value = errorMessage(e)
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
 <template>
-  <div class="wrap">
-    <form class="card" novalidate @submit.prevent="onSubmit">
+  <div class="auth-wrap">
+    <form class="auth-card" novalidate @submit.prevent="onSubmit">
+      <div class="auth-logo"><span class="brand-mark">C</span> ClubDues</div>
       <h1>Welcome back</h1>
-      <p class="sub">Log in to manage your clubs and dues</p>
+      <p class="auth-sub">Log in to manage your clubs and dues</p>
 
       <label for="email">Email</label>
       <input
@@ -51,83 +72,18 @@ function onSubmit() {
         id="password"
         v-model="password"
         type="password"
-        placeholder="At least 8 characters"
+        placeholder="Your password"
         :class="{ invalid: errors.password }"
       />
       <p v-if="errors.password" class="err">{{ errors.password }}</p>
 
-      <p v-if="valid" class="ok">Form is valid. Real login comes in M3 with the backend.</p>
+      <p v-if="serverError" class="err">{{ serverError }}</p>
 
-      <button type="submit">Log in</button>
+      <button class="btn wide" type="submit" :disabled="submitting">
+        {{ submitting ? 'Logging in...' : 'Log in' }}
+      </button>
+
+      <p class="auth-foot">No account yet? <RouterLink to="/register">Register</RouterLink></p>
     </form>
   </div>
 </template>
-
-<style scoped>
-.wrap {
-  display: flex;
-  justify-content: center;
-  padding-top: 24px;
-}
-.card {
-  width: 440px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 36px 40px;
-}
-h1 {
-  margin: 0;
-  text-align: center;
-  font-size: 22px;
-}
-.sub {
-  text-align: center;
-  color: var(--muted);
-  margin: 6px 0 20px;
-}
-label {
-  display: block;
-  font-weight: 600;
-  font-size: 13px;
-  margin: 16px 0 6px;
-}
-input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
-}
-input.invalid {
-  border-color: #e24b4a;
-}
-.err {
-  color: #791f1f;
-  background: #fcebeb;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
-  margin: 8px 0 0;
-}
-.ok {
-  color: #085041;
-  background: var(--pl);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
-  margin: 16px 0 0;
-}
-button {
-  width: 100%;
-  margin-top: 24px;
-  background: var(--p);
-  color: #fff;
-  border: 0;
-  border-radius: 8px;
-  padding: 14px;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-}
-</style>

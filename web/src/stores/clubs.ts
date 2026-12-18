@@ -1,7 +1,8 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { Club } from '../types/club'
-import { getClubs, getClub } from '../services/clubService'
+import { getClub, getClubs } from '../services/clubService'
+import { errorMessage } from '../services/api'
 
 export const useClubsStore = defineStore('clubs', () => {
   // list of clubs
@@ -9,7 +10,7 @@ export const useClubsStore = defineStore('clubs', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  // one selected club (for the detail page)
+  // one selected club (detail page)
   const club = ref<Club | null>(null)
   const clubLoading = ref(false)
   const clubError = ref<string | null>(null)
@@ -19,8 +20,8 @@ export const useClubsStore = defineStore('clubs', () => {
     error.value = null
     try {
       clubs.value = await getClubs()
-    } catch {
-      error.value = "Couldn't load clubs"
+    } catch (e) {
+      error.value = errorMessage(e)
     } finally {
       loading.value = false
     }
@@ -32,8 +33,8 @@ export const useClubsStore = defineStore('clubs', () => {
     club.value = null
     try {
       club.value = await getClub(id)
-    } catch {
-      clubError.value = "Couldn't load this club"
+    } catch (e) {
+      clubError.value = errorMessage(e)
     } finally {
       clubLoading.value = false
     }

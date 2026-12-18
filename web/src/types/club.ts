@@ -3,6 +3,7 @@ export interface Club {
   name: string
   description: string
   duesAmount: number
-  treasurerName: string
-  memberCount: number
+  treasurerId: number
+  treasurer: { id: number; name: string }
+  _count: { memberships: number }
 }

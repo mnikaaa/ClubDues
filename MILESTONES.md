@@ -47,3 +47,29 @@ Payments also belong to a DuesPeriod (another 1-N relation), so partial payments
 3. Copy `.env.example` to `.env`
 4. `npx prisma migrate dev` then `npm run seed`
 5. `npm run start:dev` (API on http://localhost:3000)
+
+## M3 Integrated app (week 9)
+
+**Where is the token stored in the browser, and what attack does that choice protect against or expose?**
+
+The JWT is stored in localStorage and sent in the Authorization header on every API request. Because the browser does not attach it automatically, this protects against CSRF (cross-site request forgery): another site cannot make my browser send an authenticated request. It exposes the token to XSS (cross-site scripting): if an attacker managed to run JavaScript on my page, that script could read the token from localStorage. To reduce that risk, Vue escapes all output by default, I never use v-html, the token expires after one day, and the server re-checks the role and ownership on every request, so a stolen token still cannot do more than its owner could. An httpOnly cookie would hide the token from JavaScript but would need CSRF protection, so I chose the header approach.
+
+### Checklist
+- Frontend calls the real API (`web/src/services/api.ts`); the mock API is removed
+- Register, login, logout; passwords hashed with bcrypt
+- API guards: JWT authentication (global guard), roles (treasurer or member) and ownership checks
+- Vue route guards and role-based navbar; the UI hides what a role cannot do
+- Security checklist: (fill in after running the week 9 checklist)
+
+### How to run
+1. `docker compose up -d`
+2. `cd api`, `npm install`, copy `.env.example` to `.env` and set `JWT_SECRET`
+3. `npx prisma migrate dev` and `npm run seed`, then `npm run start:dev`
+4. `cd web`, `npm install`, `npm run dev` (app on http://localhost:5173)
+
+### Test accounts
+| Role | Email | Password |
+|---|---|---|
+| Treasurer | treasurer@clubdues.com | password123 |
+| Member | dara@clubdues.com | password123 |
+| Member | sophea@clubdues.com | password123 |

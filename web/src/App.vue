@@ -1,14 +1,33 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useAuthStore } from './stores/auth'
+import { initials } from './utils/format'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+function logout() {
+  auth.logout()
+  router.push('/login')
+}
 </script>
 
 <template>
   <header class="navbar">
-    <RouterLink to="/clubs" class="logo">ClubDues</RouterLink>
-    <nav>
-      <RouterLink to="/clubs">Clubs</RouterLink>
-      <RouterLink to="/my-payments">My payments</RouterLink>
-      <RouterLink to="/login">Log in</RouterLink>
+    <RouterLink to="/clubs" class="brand"><span class="brand-mark">C</span> ClubDues</RouterLink>
+    <nav class="nav-links">
+      <template v-if="auth.isLoggedIn">
+        <RouterLink v-if="auth.isTreasurer" to="/dashboard">Dashboard</RouterLink>
+        <RouterLink to="/clubs">Clubs</RouterLink>
+        <RouterLink v-if="!auth.isTreasurer" to="/my-payments">My payments</RouterLink>
+        <span class="role-pill">{{ auth.isTreasurer ? 'Treasurer' : 'Member' }}</span>
+        <span class="avatar" :title="auth.user?.name">{{ initials(auth.user?.name ?? '') }}</span>
+        <button class="link-btn" @click="logout">Logout</button>
+      </template>
+      <template v-else>
+        <RouterLink to="/login">Log in</RouterLink>
+        <RouterLink to="/register" class="btn sm">Register</RouterLink>
+      </template>
     </nav>
   </header>
 
@@ -16,38 +35,3 @@ import { RouterLink, RouterView } from 'vue-router'
     <RouterView />
   </main>
 </template>
-
-<style scoped>
-.navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 48px;
-  height: 64px;
-  background: #fff;
-  border-bottom: 1px solid var(--border);
-}
-.logo {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--p);
-  text-decoration: none;
-}
-nav {
-  display: flex;
-  gap: 28px;
-}
-nav a {
-  color: var(--muted);
-  text-decoration: none;
-}
-nav a.router-link-active {
-  color: var(--p);
-  font-weight: 600;
-}
-.page {
-  max-width: 1344px;
-  margin: 0 auto;
-  padding: 32px 48px;
-}
-</style>
