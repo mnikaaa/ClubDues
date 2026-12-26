@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useClubsStore } from '../stores/clubs'
 import { useAuthStore } from '../stores/auth'
@@ -11,10 +11,31 @@ import StateBox from '../components/StateBox.vue'
 const store = useClubsStore()
 const auth = useAuthStore()
 const search = ref('')
+const page = ref(1)
 const memberships = ref<Membership[]>([])
 
+function load() {
+  store.fetchClubs({ search: search.value.trim() || undefined, page: page.value, limit: 2 })
+}
+
+// wait a moment after typing before asking the server
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(search, () => {
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    page.value = 1
+    load()
+  }, 300)
+})
+onUnmounted(() => clearTimeout(timer))
+
+function go(p: number) {
+  page.value = p
+  load()
+}
+
 onMounted(async () => {
-  store.fetchClubs()
+  load()
   if (!auth.isTreasurer) {
     try {
       memberships.value = await getMemberships()
@@ -27,11 +48,6 @@ onMounted(async () => {
 const statusByClub = computed(
   () => new Map(memberships.value.map((m): [number, MembershipStatus] => [m.clubId, m.status])),
 )
-
-const filtered = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  return store.clubs.filter((c) => c.name.toLowerCase().includes(q))
-})
 </script>
 
 <template>
@@ -53,7 +69,13 @@ const filtered = computed(() => {
     kind="error"
     title="Couldn't load clubs"
     :text="store.error"
-    @retry="store.fetchClubs()"
+    @retry="load"
+  />
+  <StateBox
+    v-else-if="store.clubs.length === 0 && search.trim()"
+    kind="empty"
+    title="No clubs match your search"
+    text="Try a different name."
   />
   <StateBox
     v-else-if="store.clubs.length === 0"
@@ -61,19 +83,28 @@ const filtered = computed(() => {
     title="No clubs yet"
     text="Clubs created by treasurers will show up here."
   />
-  <StateBox
-    v-else-if="filtered.length === 0"
-    kind="empty"
-    title="No clubs match your search"
-    text="Try a different name."
-  />
-  <div v-else class="grid">
-    <ClubCard
-      v-for="club in filtered"
-      :key="club.id"
-      :club="club"
-      :status="statusByClub.get(club.id) ?? null"
-      :mine="club.treasurerId === auth.user?.id"
-    />
-  </div>
+  <template v-else>
+    <div class="grid">
+      <ClubCard
+        v-for="club in store.clubs"
+        :key="club.id"
+        :club="club"
+        :status="statusByClub.get(club.id) ?? null"
+        :mine="club.treasurerId === auth.user?.id"
+      />
+    </div>
+    <div v-if="store.totalPages > 1" class="pager">
+      <button class="btn sm outline" :disabled="store.page <= 1" @click="go(store.page - 1)">
+        &lt; Prev
+      </button>
+      <span>Page {{ store.page }} of {{ store.totalPages }} · {{ store.total }} clubs</span>
+      <button
+        class="btn sm outline"
+        :disabled="store.page >= store.totalPages"
+        @click="go(store.page + 1)"
+      >
+        Next &gt;
+      </button>
+    </div>
+  </template>
 </template>

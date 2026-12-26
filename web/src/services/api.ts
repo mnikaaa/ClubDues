@@ -19,6 +19,15 @@ export class ApiError extends Error {
   }
 }
 
+export function toQuery(params: Record<string, string | number | boolean | undefined>): string {
+  const q = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') q.set(key, String(value))
+  }
+  const text = q.toString()
+  return text ? `?${text}` : ''
+}
+
 export function errorMessage(e: unknown): string {
   return e instanceof ApiError ? e.message : 'Could not reach the server'
 }

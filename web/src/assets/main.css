@@ -615,3 +615,17 @@ td.actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------- small additions (M4) ---------- */
+.busy {
+  opacity: 0.6;
+}
+.btn.danger {
+  background: #fff;
+  color: var(--bad);
+  border-color: #e9b7b7;
+}
+.btn.danger:hover {
+  background: var(--bad-bg);
+  border-color: #e24b4a;
+}

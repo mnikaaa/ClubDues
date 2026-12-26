@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useClubsStore } from '../stores/clubs'
 import { useAuthStore } from '../stores/auth'
 import { getMemberships, joinClub } from '../services/membershipService'
 import { getPeriods } from '../services/duesService'
+import { deleteClub } from '../services/clubService'
 import { errorMessage } from '../services/api'
 import type { Membership } from '../types/membership'
 import type { DuesPeriod } from '../types/duesPeriod'
@@ -13,6 +14,7 @@ import StateBox from '../components/StateBox.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 
 const route = useRoute()
+const router = useRouter()
 const store = useClubsStore()
 const auth = useAuthStore()
 
@@ -44,6 +46,27 @@ onMounted(() => {
   store.fetchClub(id)
   loadExtras()
 })
+
+const deleting = ref(false)
+const deleteError = ref('')
+
+async function removeClub() {
+  if (
+    !window.confirm('Delete this club, its members and its dues periods? This cannot be undone.')
+  ) {
+    return
+  }
+  deleteError.value = ''
+  deleting.value = true
+  try {
+    await deleteClub(id)
+    await router.push('/dashboard')
+  } catch (e) {
+    deleteError.value = errorMessage(e)
+  } finally {
+    deleting.value = false
+  }
+}
 
 async function join() {
   joinError.value = ''
@@ -114,9 +137,18 @@ async function join() {
       </div>
 
       <template v-if="auth.isTreasurer">
-        <RouterLink v-if="isOwner" :to="`/dashboard?club=${store.club.id}`" class="btn wide">
-          Manage this club
-        </RouterLink>
+                <template v-if="isOwner">
+          <RouterLink :to="`/dashboard?club=${store.club.id}`" class="btn wide">
+            Manage this club
+          </RouterLink>
+          <RouterLink :to="`/clubs/${store.club.id}/edit`" class="btn outline wide">
+            Edit club
+          </RouterLink>
+          <button class="btn danger wide" :disabled="deleting" @click="removeClub">
+            {{ deleting ? 'Deleting...' : 'Delete club' }}
+          </button>
+          <p v-if="deleteError" class="err">{{ deleteError }}</p>
+        </template>
         <p v-else class="note">Only this club's treasurer can manage it.</p>
       </template>
       <template v-else>

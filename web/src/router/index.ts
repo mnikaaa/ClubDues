@@ -29,6 +29,12 @@ const router = createRouter({
       meta: { requiresAuth: true, role: 'TREASURER' },
     },
     {
+      path: '/clubs/:id/edit',
+      name: 'club-edit',
+      component: CreateClubView,
+      meta: { requiresAuth: true, role: 'TREASURER' },
+    },
+    {
       path: '/clubs/:id',
       name: 'club-detail',
       component: ClubDetailView,
