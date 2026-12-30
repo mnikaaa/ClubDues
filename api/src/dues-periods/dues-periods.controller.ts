@@ -1,6 +1,7 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { DuesPeriodsService } from './dues-periods.service';
 import { CreateDuesPeriodDto } from './dto/create-dues-period.dto';
 import { UpdateDuesPeriodDto } from './dto/update-dues-period.dto';
@@ -8,6 +9,8 @@ import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthUser } from '../auth/current-user.decorator';
 
+@ApiTags('clubs')
+@ApiBearerAuth()
 @Controller('dues-periods')
 export class DuesPeriodsController {
   constructor(private readonly duesPeriodsService: DuesPeriodsService) {}
